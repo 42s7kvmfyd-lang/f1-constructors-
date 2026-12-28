@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>F1 Career & Ownership Manager 2026</title>
+  <style>
+    :root {
+      --bg: #0b0d12; --panel: #141821; --panel-2: #1c2230;
+      --text: #f0f4f8; --muted: #8f9bb0; --accent: #e10600;
+      --ok: #22c55e; --warn: #eab308; --bad: #ef4444; --cap: #38bdf8;
+      --border: #2a3345;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background: var(--bg); color: var(--text); padding: 10px;
+    }
+    .app { max-width: 1180px; margin: 0 auto; display: grid; gap: 10px; }
+    header {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    h1 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { background: var(--accent); color: #fff; font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+    .role-badge { background: #1e293b; border: 1px solid #475569; color: #e2e8f0; font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.8rem; color: var(--muted); }
+    .stats strong { color: var(--text); }
+    .stats .cap strong { color: var(--cap); }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      background: var(--panel-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+    @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .card h2 { margin: 0 0 8px; font-size: 0.94rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .status-pill { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .pill-dry { background: #2c3444; color: #ffd166; }
+    .pill-wet { background: #0c4a6e; color: #7dd3fc; }
+    .pill-sc  { background: #713f12; color: #fde047; animation: blink 1s infinite; }
+    @keyframes blink { 50% { opacity: 0.55; } }
+    svg.track { width: 100%; height: auto; background: #0e131b; border-radius: 8px; border: 1px solid var(--border); display: block; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 10px; border-radius: 7px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: #6b7b99; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.ok { background: #166534; border-color: var(--ok); color: #fff; }
+    button.warn { background: #854d0e; border-color: var(--warn); color: #fff; }
+    select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 8px; border-radius: 6px; font-size: 0.8rem;
+    }
+    .table-wrap { overflow-x: auto; max-height: 470px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    th, td { padding: 6px 5px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+    tr.player { background: rgba(225, 6, 0, 0.14); }
+    .team-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+    .tire { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 0.7rem; font-weight: 800; color: #111; }
+    .t-S { background: #ff5c5c; } .t-M { background: #ffd166; } .t-H { background: #e5e9f0; }
+    .t-I { background: #22c55e; } .t-W { background: #38bdf8; }
+    .car-panel, .box {
+      background: #0f131b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px;
+    }
+    .car-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 0.84rem; font-weight: 700; }
+    .mini-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-size: 0.76rem; }
+    .bar-bg { width: 64px; height: 6px; background: #262e3d; border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; }
+    .bar-fill { height: 100%; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+    @media (max-width: 600px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+    .sum-item { background: #0f131b; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; }
+    .sum-item strong { display: block; font-size: 1.05rem; color: #fff; }
+    .sum-item span { font-size: 0.72rem; color: var(--muted); }
+    .log {
+      height: 150px; overflow-y: auto; background: #0c0f15; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px; font-size: 0.76rem; line-height: 1.45;
+    }
+    .log div { margin-bottom: 3px; }
+    .muted { color: var(--muted); font-size: 0.76rem; }
+    .guide-list { margin: 6px 0 0 18px; padding: 0; font-size: 0.82rem; line-height: 1.6; color: #cbd5e1; }
+    .dev-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+    .driver-card {
+      background: #0f131b; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.8rem;
+    }
+    .dnf { color: var(--bad); font-weight: 800; }
+    .lock-note {
+      background: #1e293b; border: 1px solid #475569; border-radius: 8px; padding: 10px;
+      font-size: 0.82rem; color: #cbd5e1; margin-bottom: 8px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center;
+      padding: 16px; z-index: 999;
+    }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      max-width: 740px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 16px;
+    }
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; margin-top: 10px; }
+    .team-pick {
+      background: #0f131b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; cursor: pointer; text-align: left;
+    }
+    .team-pick:hover { border-color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<div id="startModal" class="modal-backdrop">
+  <div class="modal">
+    <h2 style="margin-top:0;">F1 キャリア開始：チーム＆役職選択</h2>
+    <div class="box">
+      <strong>かんたんゲーム説明</strong>
+      <ul class="guide-list">
+        <li><strong>流れ：</strong> 予選（結果のみ）→ 決勝（60fpsで位置補間）→ 賞金・年俸精算 → 次戦へ。</li>
+        <li><strong>2つの財布：</strong> マシン開発は全チーム上限 <strong>$200Mキャップ</strong>、ドライバー年俸・契約・TP交代は <strong>運営資金</strong> で管理。</li>
+        <li><strong>役職：</strong> <strong>OWN</strong>（経営・TP人事・開発・戦略）／ <strong>TP</strong>（開発・契約・戦略）／ <strong>RE</strong>（レース戦略のみ）。</li>
+        <li><strong>解任・オファー：</strong> 直近成績や信頼度が下がると解任され、他チームからオファーが届きます。</li>
+      </ul>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin:8px 0;">
+      <label class="muted">開始役職:
+        <select id="startRoleSelect">
+          <option value="OWN">オーナー (OWN)：経営・TP人事・開発・戦略</option>
+          <option value="TP">チーム代表 (TP)：開発・契約・戦略</option>
+          <option value="RE">レースエンジニア (RE)：戦略指示のみ</option>
+        </select>
+      </label>
+      <button id="continueSaveBtn" class="ok" style="display:none;" onclick="loadSaveAndClose()">セーブデータから再開</button>
+    </div>
+    <div id="teamPickGrid" class="team-grid"></div>
+  </div>
+</div>
+
+<div id="offerModal" class="modal-backdrop" style="display:none;">
+  <div class="modal">
+    <h2 id="offerTitle" style="margin-top:0;">キャリア交渉・オファー</h2>
+    <p id="offerDesc" class="muted"></p>
+    <div id="offerList" style="display:grid; gap:8px; margin-top:10px;"></div>
+  </div>
+</div>
+
+<div class="app">
+  <header>
+    <h1>
+      <span class="badge">F1 2026</span>
+      <span id="headerTeamName">未選択</span>
+      <span id="headerRoleBadge" class="role-badge">OWN</span>
+    </h1>
+    <div class="stats">
+      <div>GP: <strong id="roundInfo">1/5</strong></div>
+      <div>任期残: <strong id="contractInfo">3戦</strong></div>
+      <div>信頼度: <strong id="confInfo">75%</strong></div>
+      <div>運営資金: <strong id="budgetInfo">$50M</strong></div>
+      <div class="cap">開発キャップ残: <strong id="capInfo">$200M / $200M</strong></div>
+      <div>チームP: <strong id="ptsInfo">0</strong></div>
+      <div>天候: <strong id="weatherInfo">DRY</strong></div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('race')">予選・決勝</button>
+    <button class="tab-btn" onclick="switchTab('dev')">マシン開発 (部品)</button>
+    <button class="tab-btn" onclick="switchTab('drivers')">ドライバー・年俸</button>
+    <button class="tab-btn" onclick="switchTab('board')">経営・人事 (OWN)</button>
+    <button class="tab-btn" onclick="switchTab('standings')">選手権順位</button>
+    <button class="tab-btn" onclick="switchTab('guide')">遊び方</button>
+    <button class="tab-btn" onclick="switchTab('save')">セーブ管理</button>
+  </div>
+
+  <!-- レース -->
+  <div id="tab-race" class="tab-view">
+    <div class="grid">
+      <div style="display:grid; gap:10px;">
+        <section class="card">
+          <h2>
+            <span id="trackTitle">Rd.1 鈴鹿サーキット</span>
+            <span>
+              <span id="weatherBadge" class="status-pill pill-dry">DRY</span>
+              <span id="scBadge" class="status-pill pill-sc" style="display:none;">SC</span>
+            </span>
+          </h2>
+          <svg id="trackSvg" class="track" viewBox="0 0 760 350"></svg>
+          <div class="controls">
+            <button class="ok" id="qualiBtn" onclick="runQualifying()">1. 予選（結果のみ）</button>
+            <button class="primary" id="startBtn" onclick="startRace()" disabled>2. 決勝スタート</button>
+            <button id="playBtn" onclick="togglePlay()" disabled>自動進行</button>
+            <button id="speedBtn" onclick="toggleSpeed()" disabled>1x</button>
+            <button id="nextRoundBtn" class="primary" onclick="nextRound()" style="display:none;">次のGPへ</button>
+          </div>
+          <div class="muted" id="trackMeta" style="margin-top:6px;"></div>
+        </section>
+
+        <section class="card">
+          <h2>自チーム エンジニア指示</h2>
+          <div id="engineerPanels"></div>
+        </section>
+
+        <section class="card">
+          <h2>レース無線・ログ</h2>
+          <div class="log" id="logBox"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>
+          <span id="timingTitle">タイミング (22 Drivers)</span>
+          <span class="muted" id="lapCounter">予選前</span>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Pos</th><th>Driver</th><th>Gap / Quali</th><th>Last</th><th>Tire</th><th>Pit</th></tr>
+            </thead>
+            <tbody id="timingBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- マシン開発 -->
+  <div id="tab-dev" class="tab-view" style="display:none;">
+    <div class="grid">
+      <section class="card">
+        <h2>部品単位のマシン開発（キャップ $200M）</h2>
+        <div id="devLockNote" class="lock-note" style="display:none;">RE役職のため開発権限がありません。TPまたはOWNに昇格してください。</div>
+        <div class="summary-grid" id="ratingSummary"></div>
+        <div class="box">
+          <div class="mini-row">
+            開発方針:
+            <select id="devPhilosophy" onchange="state.devPhilosophy=this.value">
+              <option value="BAL">バランス（標準）</option>
+              <option value="AGG">超攻撃（ラップ-0.35s / DNF微増）</option>
+              <option value="REL">信頼性重視（DNF低減 / ラップ+0.25s）</option>
+            </select>
+            <span class="muted" id="capBreakdown"></span>
+          </div>
+        </div>
+        <div id="devPartsList"></div>
+      </section>
+      <section class="card">
+        <h2>総合値算出ルール</h2>
+        <div class="box"><strong>空力 (Aero)</strong>：フロントウイング(35%) + フロア＆ディフューザー(45%) + リア＆DRS(20%)</div>
+        <div class="box"><strong>PU</strong>：ICE内燃機関(55%) + ERS/MGU-K(45%)</div>
+        <div class="box"><strong>シャシー (Chassis)</strong>：サスペンション＆ギア(60%) + フロア(40%)</div>
+        <div class="box"><strong>信頼性 (Reliability)</strong>：全部品の平均から算出</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ドライバー選定 -->
+  <div id="tab-drivers" class="tab-view" style="display:none;">
+    <div id="driverLockNote" class="lock-note" style="display:none;">RE役職のためドライバー契約権限がありません。</div>
+    <div class="grid">
+      <section class="card">
+        <h2>現在のレギュラードライバー（年俸は運営資金から毎戦按分）</h2>
+        <div id="currentDrivers"></div>
+      </section>
+      <section class="card">
+        <h2>フリーエージェント市場</h2>
+        <div id="marketDrivers"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 経営・人事 -->
+  <div id="tab-board" class="tab-view" style="display:none;">
+    <div class="grid">
+      <section class="card">
+        <h2>オーナーシップ＆経営方針</h2>
+        <div id="boardLockNote" class="lock-note" style="display:none;">経営・TP解任はオーナー（OWN）専用です。</div>
+        <div class="box">
+          <div>現在のチーム代表（TP）: <strong id="currentTpName"></strong>（<span id="currentTpRating"></span>）</div>
+          <div class="muted" id="rollingFormText" style="margin-top:4px;"></div>
+          <div class="controls">
+            <button class="warn" id="fireTpBtn" onclick="firePrincipal()">現TPを解任・交代 ($6M 運営資金)</button>
+            <button class="ok" id="sponsorBtn" onclick="signSponsor()">スポンサー契約 (+$12M 運営資金 / 信頼度-3)</button>
+          </div>
+        </div>
+        <div class="box">
+          <div>経営方針:
+            <select id="mgmtPolicy" onchange="state.mgmtPolicy=this.value">
+              <option value="GROW">長期育成（信頼度回復+）</option>
+              <option value="WIN">勝利至上（賞金ボーナス+$4M）</option>
+              <option value="COST">コスト管理（運営資金維持）</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>直近3戦の成績トレンド</h2>
+        <div id="historyBox" class="log" style="height:200px;"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 選手権順位 -->
+  <div id="tab-standings" class="tab-view" style="display:none;">
+    <div class="grid">
+      <section class="card">
+        <h2>コンストラクターズ順位（11チーム）</h2>
+        <div class="table-wrap"><table><thead><tr><th>Pos</th><th>Team</th><th>Pts</th><th>Cap使用</th></tr></thead><tbody id="teamStandings"></tbody></table></div>
+      </section>
+      <section class="card">
+        <h2>ドライバーズ順位（22名）</h2>
+        <div class="table-wrap"><table><thead><tr><th>Pos</th><th>Driver</th><th>Team</th><th>Pts</th></tr></thead><tbody id="driverStandings"></tbody></table></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 遊び方 -->
+  <div id="tab-guide" class="tab-view" style="display:none;">
+    <section class="card">
+      <h2>かんたんゲーム説明</h2>
+      <div class="box">
+        <strong>1. レース進行</strong>
+        <ul class="guide-list">
+          <li>「1. 予選（結果のみ）」でグリッドを確定し、「2. 決勝スタート」でレースを開始します。</li>
+          <li>自チーム2台のペース・ERS・ピット予約を周回中にいつでも変更できます。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <strong>2. 資金と開発キャップ</strong>
+        <ul class="guide-list">
+          <li><strong>開発キャップ（$200M）</strong>：6種類の部品強化にのみ使用します。</li>
+          <li><strong>運営資金</strong>：レース賞金・スポンサー収入からドライバー年俸（毎戦按分）や契約金、TP交代費を支払います。</li>
+        </ul>
+      </div>
+      <div class="box">
+        <strong>3. 役職と解任・オファー</strong>
+        <ul class="guide-list">
+          <li><strong>OWN</strong>：経営・TP解任・開発・契約・戦略／<strong>TP</strong>：開発・契約・戦略／<strong>RE</strong>：戦略のみ。</li>
+          <li>信頼度25%以下または任期満了時に、残留交渉や他チームからのオファーが発生します。</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- セーブ管理 -->
+  <div id="tab-save" class="tab-view" style="display:none;">
+    <section class="card">
+      <h2>セーブ・ロード管理</h2>
+      <p class="muted">ブラウザの localStorage に自動保存されます。</p>
+      <div class="controls">
+        <button class="ok" onclick="saveGame(true)">手動セーブ</button>
+        <button onclick="loadGame(true)">ロード</button>
+        <button class="warn" onclick="resetSave()">セーブ削除＆初期化</button>
+      </div>
+      <div id="saveStatus" class="muted" style="margin-top:8px;"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = "f1_career_2026_save_v3";
+const DEV_CAP = 200;
+
+const PARTS_META = [
+  { key: "frontWing", label: "フロントウイング", cost: 14, step: 3 },
+  { key: "floor",     label: "フロア＆ディフューザー", cost: 18, step: 3 },
+  { key: "rearWing",  label: "リアウイング＆DRS", cost: 12, step: 3 },
+  { key: "ice",       label: "ICE（内燃機関）", cost: 16, step: 3 },
+  { key: "ers",       label: "ERS / MGU-K", cost: 14, step: 3 },
+  { key: "suspGear",  label: "サスペンション＆ギア", cost: 13, step: 3 }
+];
+
+const TIRE = {
+  S: { name: "SOFT",   delta: -1.35, wear: 15,  dryOnly: true },
+  M: { name: "MEDIUM", delta: -0.65, wear: 8.5, dryOnly: true },
+  H: { name: "HARD",   delta:  0.00, wear: 5,   dryOnly: true },
+  I: { name: "INTER",  delta: -0.30, wear: 7,   wet: true },
+  W: { name: "WET",    delta:  0.20, wear: 5,   wet: true }
+};
+const PACE = {
+  PUSH: { label: "プッシュ", delta: -0.55, wearMult: 1.45, dnf: 0.016 },
+  STD:  { label: "標準",     delta:  0.00, wearMult: 1.00, dnf: 0.004 },
+  SAVE: { label: "セーブ",   delta:  0.45, wearMult: 0.68, dnf: 0.000 }
+};
+const ERS_MODES = {
+  OVT: { label: "オーバーテイク", delta: -0.40, ersDelta: -22 },
+  BAL: { label: "バランス",       delta:  0.00, ersDelta: 0 },
+  CHG: { label: "チャージ",       delta:  0.35, ersDelta: +24 }
+};
+const F1_POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+const PRIZE_BY_POS = [28, 24, 21, 18, 16, 14, 12, 10, 8, 7, 6];
+
+// 添付画像の鈴鹿サーキット（1〜17コーナー輪郭・立体交差）を再現[span_1](start_span)[span_1](end_span)
+const SUZUKA_UNDER = "M 348,162 C 330,178 310,198 286,216 L 146,282 C 102,302 68,318 45,308 C 28,300 32,276 58,264 C 82,253 125,256 172,240 L 236,204 L 222,164 L 240,148 L 266,184 L 308,154 L 330,136";
+const SUZUKA_MAIN =
+  "M 348,162 " +
+  "L 372,134 L 376,94 L 386,52 L 424,36 L 672,36 C 708,36 728,58 724,88 C 720,114 692,126 664,124 " +
+  "L 636,112 L 608,136 L 574,132 L 542,158 L 502,156 L 478,132 L 452,134 L 434,158 L 402,154 L 386,136 " +
+  "L 368,144 L 374,166 L 352,174 L 348,162 " +
+  "L 330,136 L 308,154 L 266,184 L 240,148 L 222,164 L 236,204 L 172,240 " +
+  "C 125,256 82,253 58,264 C 32,276 28,300 45,308 C 68,318 102,302 146,282 L 286,216 " +
+  "L 348,162 Z";
+
+const TRACKS = [
+  { name: "Rd.1 鈴鹿サーキット (Suzuka)", laps: 12, base: 91.5, puW: 0.42, aeroW: 0.58, pitLoss: 22.0, rainProb: 0.30, type: "suzuka" },
+  { name: "Rd.2 モンツァ (Monza)", laps: 12, base: 81.2, puW: 0.72, aeroW: 0.28, pitLoss: 24.0, rainProb: 0.15, path: "M 95,295 L 595,295 C 675,295 705,245 680,190 C 655,135 585,130 505,112 C 405,90 285,84 175,95 C 105,105 80,165 95,235 Z" },
+  { name: "Rd.3 スパ・フランコルシャン (Spa)", laps: 12, base: 105.0, puW: 0.56, aeroW: 0.44, pitLoss: 23.0, rainProb: 0.45, path: "M 105,300 L 235,300 L 285,235 L 345,165 L 475,92 L 605,68 L 695,105 L 710,175 L 625,220 L 525,205 L 455,242 L 385,302 L 235,325 Z" },
+  { name: "Rd.4 モナコ市街地 (Monaco)", laps: 12, base: 74.5, puW: 0.24, aeroW: 0.76, pitLoss: 20.5, rainProb: 0.20, path: "M 115,300 L 165,195 L 245,112 L 375,96 L 535,88 L 665,108 L 705,168 L 665,238 L 555,255 L 445,218 L 365,210 L 295,275 L 205,315 Z" },
+  { name: "Rd.5 シルバーストン (Silverstone)", laps: 12, base: 87.2, puW: 0.48, aeroW: 0.52, pitLoss: 21.5, rainProb: 0.35, path: "M 95,285 L 535,285 L 665,255 L 715,190 L 675,108 L 565,80 L 455,124 L 355,98 L 235,148 L 155,220 Z" }
+];
+
+const INITIAL_TEAMS = [
+  { id:"MCL", name:"McLaren",      color:"#ff8000", tp:"A. Stella (90)",  expectPos:2, pts:0, capSpent:152, parts:{ frontWing:86, floor:88, rearWing:85, ice:85, ers:85, suspGear:85 } },
+  { id:"FER", name:"Ferrari",      color:"#dc0000", tp:"F. Vasseur (89)", expectPos:3, pts:0, capSpent:156, parts:{ frontWing:84, floor:83, rearWing:85, ice:86, ers:84, suspGear:84 } },
+  { id:"RBR", name:"Red Bull",     color:"#1e41ff", tp:"L. Mekies (87)",  expectPos:3, pts:0, capSpent:150, parts:{ frontWing:85, floor:84, rearWing:84, ice:84, ers:84, suspGear:83 } },
+  { id:"MER", name:"Mercedes",     color:"#00d2be", tp:"T. Wolff (91)",   expectPos:4, pts:0, capSpent:148, parts:{ frontWing:82, floor:82, rearWing:82, ice:83, ers:85, suspGear:84 } },
+  { id:"AST", name:"Aston Martin", color:"#006f62", tp:"A. Cowell (82)",  expectPos:5, pts:0, capSpent:128, parts:{ frontWing:79, floor:79, rearWing:78, ice:78, ers:78, suspGear:78 } },
+  { id:"WIL", name:"Williams",     color:"#005aff", tp:"J. Vowles (84)",  expectPos:6, pts:0, capSpent:124, parts:{ frontWing:76, floor:75, rearWing:78, ice:79, ers:79, suspGear:77 } },
+  { id:"ALP", name:"Alpine",       color:"#0090ff", tp:"O. Oakes (79)",   expectPos:7, pts:0, capSpent:114, parts:{ frontWing:77, floor:77, rearWing:76, ice:75, ers:75, suspGear:76 } },
+  { id:"RBS", name:"Racing Bulls", color:"#4e7fff", tp:"P. Bayer (78)",   expectPos:7, pts:0, capSpent:116, parts:{ frontWing:76, floor:76, rearWing:76, ice:76, ers:76, suspGear:76 } },
+  { id:"HAS", name:"Haas",         color:"#b6babd", tp:"A. Komatsu (80)", expectPos:8, pts:0, capSpent:110, parts:{ frontWing:74, floor:74, rearWing:75, ice:75, ers:75, suspGear:75 } },
+  { id:"AUD", name:"Audi",         color:"#22c55e", tp:"M. Binotto (81)", expectPos:9, pts:0, capSpent:106, parts:{ frontWing:74, floor:74, rearWing:73, ice:73, ers:73, suspGear:73 } },
+  { id:"CAD", name:"Cadillac",     color:"#cbd5e1", tp:"G. Lowdon (77)",  expectPos:10, pts:0, capSpent:100, parts:{ frontWing:71, floor:71, rearWing:72, ice:72, ers:72, suspGear:72 } }
+];
+
+const INITIAL_DRIVERS = [
+  { id:"D01", name:"L. Norris",    teamId:"MCL", skill:91, tireM:88, cons:89, salary:16, pts:0 },
+  { id:"D02", name:"O. Piastri",   teamId:"MCL", skill:90, tireM:87, cons:91, salary:14, pts:0 },
+  { id:"D03", name:"C. Leclerc",   teamId:"FER", skill:92, tireM:85, cons:86, salary:18, pts:0 },
+  { id:"D04", name:"L. Hamilton",  teamId:"FER", skill:91, tireM:93, cons:90, salary:20, pts:0 },
+  { id:"D05", name:"M. Verstappen",teamId:"RBR", skill:95, tireM:91, cons:94, salary:22, pts:0 },
+  { id:"D06", name:"Y. Tsunoda",   teamId:"RBR", skill:84, tireM:81, cons:82, salary:8,  pts:0 },
+  { id:"D07", name:"G. Russell",   teamId:"MER", skill:89, tireM:86, cons:88, salary:14, pts:0 },
+  { id:"D08", name:"K. Antonelli", teamId:"MER", skill:84, tireM:80, cons:79, salary:7,  pts:0 },
+  { id:"D09", name:"F. Alonso",    teamId:"AST", skill:89, tireM:92, cons:90, salary:13, pts:0 },
+  { id:"D10", name:"L. Stroll",    teamId:"AST", skill:78, tireM:79, cons:75, salary:6,  pts:0 },
+  { id:"D11", name:"A. Albon",     teamId:"WIL", skill:84, tireM:84, cons:83, salary:8,  pts:0 },
+  { id:"D12", name:"C. Sainz",     teamId:"WIL", skill:88, tireM:87, cons:89, salary:12, pts:0 },
+  { id:"D13", name:"P. Gasly",     teamId:"ALP", skill:84, tireM:83, cons:84, salary:9,  pts:0 },
+  { id:"D14", name:"J. Doohan",    teamId:"ALP", skill:77, tireM:76, cons:76, salary:4,  pts:0 },
+  { id:"D15", name:"L. Lawson",    teamId:"RBS", skill:81, tireM:79, cons:80, salary:6,  pts:0 },
+  { id:"D16", name:"I. Hadjar",    teamId:"RBS", skill:79, tireM:78, cons:77, salary:5,  pts:0 },
+  { id:"D17", name:"E. Ocon",      teamId:"HAS", skill:83, tireM:82, cons:81, salary:7,  pts:0 },
+  { id:"D18", name:"O. Bearman",   teamId:"HAS", skill:80, tireM:78, cons:79, salary:5,  pts:0 },
+  { id:"D19", name:"N. Hulkenberg",teamId:"AUD", skill:83, tireM:84, cons:85, salary:7,  pts:0 },
+  { id:"D20", name:"G. Bortoleto", teamId:"AUD", skill:78, tireM:77, cons:78, salary:4,  pts:0 },
+  { id:"D21", name:"S. Perez",     teamId:"CAD", skill:83, tireM:88, cons:80, salary:9,  pts:0 },
+  { id:"D22", name:"V. Bottas",    teamId:"CAD", skill:82, tireM:83, cons:86, salary:8,  pts:0 }
+];
+
+const FREE_AGENTS = [
+  { id:"F01", name:"T. Iwasa",      teamId:null, skill:83, tireM:82, cons:82, salary:7, pts:0 },
+  { id:"F02", name:"F. Colapinto",  teamId:null, skill:81, tireM:79, cons:78, salary:6, pts:0 },
+  { id:"F03", name:"M. Schumacher", teamId:null, skill:80, tireM:81, cons:79, salary:5, pts:0 },
+  { id:"F04", name:"K. Magnussen",  teamId:null, skill:82, tireM:80, cons:81, salary:7, pts:0 }
+];
+
+const TP_POOL = ["H. Newey-Advisor (94)", "S. Wheatley (86)", "J. Allison (88)", "R. Vowles-Jr (81)"];
+
+let teams = JSON.parse(JSON.stringify(INITIAL_TEAMS));
+let drivers = JSON.parse(JSON.stringify(INITIAL_DRIVERS));
+let market = JSON.parse(JSON.stringify(FREE_AGENTS));
+
+let state = {
+  playerTeamId: "MCL", role: "OWN", termLeft: 3, confidence: 75,
+  round: 0, lap: 0, budget: 50,
+  phase: "PRE", weather: "DRY", scLaps: 0, playing: false, speed: 1,
+  devPhilosophy: "BAL", mgmtPolicy: "GROW",
+  history: [], cars: [],
+  rafId: null, lastFrameTime: 0, simProgress: 0, prevTimes: {}, currTimes: {}
+};
+
+let pathEl = null, pathLen = 0;
+
+function getTeamRatings(t) {
+  const p = t.parts;
+  const aero = p.frontWing * 0.35 + p.floor * 0.45 + p.rearWing * 0.20;
+  const pu = p.ice * 0.55 + p.ers * 0.45;
+  const chassis = p.suspGear * 0.60 + p.floor * 0.40;
+  const avg = (p.frontWing + p.floor + p.rearWing + p.ice + p.ers + p.suspGear) / 6;
+  const rel = Math.min(99, Math.round(avg * 0.92 + 6));
+  return { aero, pu, chassis, rel };
+}
+
+function log(msg) {
+  const box = document.getElementById("logBox");
+  const d = document.createElement("div");
+  d.textContent = msg;
+  box.prepend(d);
+}
+function fmtLap(sec) {
+  if (!sec || !isFinite(sec)) return "--:--.---";
+  const m = Math.floor(sec / 60);
+  const s = (sec % 60).toFixed(3).padStart(6, "0");
+  return `${m}:${s}`;
+}
+function getMyTeam() { return teams.find(t => t.id === state.playerTeamId); }
+
+function saveGame(notify = false) {
+  const payload = {
+    teams, drivers, market,
+    state: {
+      playerTeamId: state.playerTeamId, role: state.role, termLeft: state.termLeft,
+      confidence: state.confidence, round: state.round, budget: state.budget,
+      devPhilosophy: state.devPhilosophy, mgmtPolicy: state.mgmtPolicy, history: state.history
+    },
+    savedAt: new Date().toLocaleString("ja-JP")
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  if (notify) document.getElementById("saveStatus").textContent = `保存完了: ${payload.savedAt}`;
+}
+
+function loadGame(notify = false) {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return false;
+  const p = JSON.parse(raw);
+  teams = p.teams; drivers = p.drivers; market = p.market;
+  Object.assign(state, p.state);
+  state.phase = "PRE";
+  initCars(); buildTrackSVG(); renderAll();
+  if (notify) document.getElementById("saveStatus").textContent = `ロード完了 (${p.savedAt})`;
+  return true;
+}
+
+function loadSaveAndClose() {
+  if (loadGame(true)) {
+    document.getElementById("startModal").style.display = "none";
+    log("セーブデータからキャリアを再開しました。");
+  }
+}
+function resetSave() { localStorage.removeItem(SAVE_KEY); location.reload(); }
+
+function buildStartModal() {
+  if (localStorage.getItem(SAVE_KEY)) document.getElementById("continueSaveBtn").style.display = "inline-block";
+  const grid = document.getElementById("teamPickGrid");
+  grid.innerHTML = teams.map(t => {
+    const r = getTeamRatings(t);
+    return `
+      <button class="team-pick" onclick="selectCareer('${t.id}')">
+        <div style="font-weight:800;"><span class="team-dot" style="background:${t.color}"></span>${t.name}</div>
+        <div class="muted">PU ${Math.round(r.pu)} / 空力 ${Math.round(r.aero)} / 信頼 ${r.rel}</div>
+        <div class="muted">Cap使用: $${t.capSpent}M / 目標 P${t.expectPos}</div>
+      </button>
+    `;
+  }).join("");
+}
+
+function selectCareer(teamId) {
+  state.playerTeamId = teamId;
+  state.role = document.getElementById("startRoleSelect").value;
+  state.termLeft = 3; state.confidence = 75; state.budget = 50;
+  document.getElementById("startModal").style.display = "none";
+  initCars(); buildTrackSVG(); saveGame(); renderAll();
+  log(`キャリア開始：${getMyTeam().name}（役職: ${state.role} / 開発キャップ残 $${DEV_CAP - getMyTeam().capSpent}M）`);
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-view").forEach(el => el.style.display = "none");
+  document.getElementById("tab-" + name).style.display = "block";
+  const ids = ["race", "dev", "drivers", "board", "standings", "guide", "save"];
+  document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", ids[i] === name));
+  renderAll();
+}
+
+function initCars() {
+  state.cars = drivers.map((d, i) => {
+    const t = teams.find(x => x.id === d.teamId);
+    return {
+      driver: d, team: t, qualiTime: null, totalTime: i * 0.2,
+      lastLap: null, bestLap: null, tire: "M", wear: 100, ers: 70, pits: 0, dnf: false,
+      pace: "STD", ersMode: "BAL", pitQueue: "NONE"
+    };
+  });
+  state.lap = 0; state.scLaps = 0; state.simProgress = 0;
+  state.weather = Math.random() < TRACKS[state.round].rainProb ? "WET" : "DRY";
+  if (state.weather === "WET") state.cars.forEach(c => c.tire = "I");
+  document.getElementById("qualiBtn").disabled = false;
+  document.getElementById("startBtn").disabled = true;
+  document.getElementById("playBtn").disabled = true;
+  document.getElementById("speedBtn").disabled = true;
+  document.getElementById("nextRoundBtn").style.display = "none";
+}
+
+function runQualifying() {
+  const track = TRACKS[state.round];
+  state.cars.forEach(c => {
+    const r = getTeamRatings(c.team);
+    const carPerf = r.pu * track.puW + r.aero * track.aeroW;
+    const drvPerf = c.driver.skill * 0.065;
+    const rainPen = state.weather === "WET" ? 9.5 : 0;
+    c.qualiTime = track.base - 1.8 - (carPerf - 79) * 0.14 - (drvPerf - 5.2) + rainPen + (Math.random() - 0.5) * 0.9;
+  });
+  state.cars.sort((a, b) => a.qualiTime - b.qualiTime);
+  state.cars.forEach((c, idx) => {
+    c.totalTime = idx * 0.18;
+    state.prevTimes[c.driver.id] = c.totalTime;
+    state.currTimes[c.driver.id] = c.totalTime;
+  });
+  state.phase = "QUALI_DONE";
+  document.getElementById("qualiBtn").disabled = true;
+  document.getElementById("startBtn").disabled = false;
+  log(`予選結果：PP ${state.cars[0].driver.name} (${fmtLap(state.cars[0].qualiTime)})`);
+  renderAll();
+}
+
+function startRace() {
+  if (state.phase !== "QUALI_DONE") return;
+  state.phase = "RACE"; state.playing = true; state.simProgress = 1.0;
+  document.getElementById("startBtn").disabled = true;
+  document.getElementById("playBtn").disabled = false;
+  document.getElementById("speedBtn").disabled = false;
+  document.getElementById("playBtn").textContent = "一時停止";
+  state.lastFrameTime = performance.now();
+  if (!state.rafId) state.rafId = requestAnimationFrame(animationLoop);
+  renderAll();
+}
+
+function togglePlay() {
+  if (state.phase !== "RACE") return;
+  state.playing = !state.playing;
+  document.getElementById("playBtn").textContent = state.playing ? "一時停止" : "自動進行";
+  if (state.playing) { state.lastFrameTime = performance.now(); if (!state.rafId) state.rafId = requestAnimationFrame(animationLoop); }
+}
+function toggleSpeed() {
+  state.speed = state.speed === 1 ? 2.2 : 1;
+  document.getElementById("speedBtn").textContent = state.speed === 1 ? "1x" : "2x";
+}
+
+function simulateOneLap() {
+  const track = TRACKS[state.round];
+  state.lap += 1;
+  if (Math.random() < 0.08) { state.weather = state.weather === "DRY" ? "WET" : "DRY"; log(`L${state.lap}: 天候変化 → ${state.weather}`); }
+  if (state.scLaps > 0) { state.scLaps -= 1; if (state.scLaps === 0) log(`L${state.lap}: SC解除`); }
+  else if (Math.random() < 0.05 && state.lap > 1 && state.lap < track.laps) { state.scLaps = 2; log(`L${state.lap}: セーフティカー導入`); }
+
+  const phil = state.devPhilosophy;
+  const philPace = phil === "AGG" ? -0.35 : (phil === "REL" ? 0.25 : 0);
+  const philDnf = phil === "AGG" ? 0.005 : (phil === "REL" ? -0.003 : 0);
+
+  state.cars.forEach(c => {
+    state.prevTimes[c.driver.id] = c.totalTime;
+    if (c.dnf) { state.currTimes[c.driver.id] = c.totalTime; return; }
+    const isMine = c.team.id === state.playerTeamId;
+    if (!isMine) {
+      const needWet = state.weather === "WET" && TIRE[c.tire].dryOnly;
+      const needDry = state.weather === "DRY" && TIRE[c.tire].wet;
+      if (needWet) c.pitQueue = "I";
+      else if (needDry) c.pitQueue = "M";
+      else if (c.wear < 30 && c.pits < 2 && state.lap < track.laps) c.pitQueue = state.weather === "WET" ? "I" : (state.lap > 7 ? "S" : "H");
+      c.pace = c.wear < 26 ? "SAVE" : (c.wear > 75 && state.scLaps === 0 ? "PUSH" : "STD");
+      c.ersMode = c.ers < 25 ? "CHG" : (c.ers > 70 ? "OVT" : "BAL");
+    }
+
+    let pitCost = 0;
+    if (c.pitQueue !== "NONE") {
+      c.tire = c.pitQueue; c.wear = 100; c.pits += 1;
+      pitCost = state.scLaps > 0 ? track.pitLoss * 0.55 : track.pitLoss;
+      if (isMine || Math.random() < 0.18) log(`L${state.lap}: ${c.driver.name} PIT (${TIRE[c.tire].name})`);
+      c.pitQueue = "NONE";
+    }
+
+    const r = getTeamRatings(c.team);
+    const pace = PACE[c.pace], ers = ERS_MODES[c.ersMode], tire = TIRE[c.tire];
+    const relRisk = Math.max(0.0008, (100 - r.rel) * 0.0002 + (isMine ? philDnf : 0));
+    if (state.scLaps === 0 && Math.random() < relRisk + pace.dnf * 0.1) {
+      c.dnf = true; log(`L${state.lap}: 【DNF】${c.driver.name}`); state.currTimes[c.driver.id] = c.totalTime; return;
+    }
+
+    const carPerf = r.pu * track.puW + r.aero * track.aeroW;
+    const drvPerf = c.driver.skill * 0.055;
+    let weatherPen = (state.weather === "WET" && tire.dryOnly) ? 6.5 : ((state.weather === "DRY" && tire.wet) ? 4.2 : 0);
+    const wearPen = c.wear < 30 ? (30 - c.wear) * 0.11 : 0;
+    const noise = (Math.random() - 0.5) * ((100 - c.driver.cons) * 0.028 + 0.45);
+    const ersEffect = (c.ers > 10 || c.ersMode === "CHG") ? ers.delta : 0;
+
+    let lapTime = track.base - (carPerf - 79) * 0.14 - (drvPerf - 4.4) + tire.delta + pace.delta + ersEffect + weatherPen + wearPen + noise + (isMine ? philPace : 0);
+    if (state.scLaps > 0) lapTime = track.base * 1.28 + noise * 0.2;
+
+    c.lastLap = lapTime;
+    if (!c.bestLap || lapTime < c.bestLap) c.bestLap = lapTime;
+    c.totalTime += lapTime + pitCost;
+    state.currTimes[c.driver.id] = c.totalTime;
+
+    const suspFactor = 1 - (r.chassis - 75) * 0.004;
+    const wearMult = ((100 - c.driver.tireM * 0.35) / 72) * suspFactor;
+    c.wear = Math.max(0, c.wear - tire.wear * pace.wearMult * wearMult * (state.scLaps > 0 ? 0.35 : 1));
+    c.ers = Math.max(0, Math.min(100, c.ers + ers.ersDelta));
+  });
+
+  if (state.lap >= track.laps) finishRace();
+  renderAll();
+}
+
+function animationLoop(now) {
+  state.rafId = null;
+  if (state.phase !== "RACE" || !state.playing) return;
+  const dt = Math.min(0.05, (now - state.lastFrameTime) / 1000);
+  state.lastFrameTime = now;
+  state.simProgress += dt / (state.speed === 1 ? 3.2 : 1.5);
+  if (state.simProgress >= 1) { state.simProgress -= 1; simulateOneLap(); }
+  updateSmoothMarkers();
+  if (state.phase === "RACE" && state.playing) state.rafId = requestAnimationFrame(animationLoop);
+}
+
+function buildTrackSVG() {
+  const track = TRACKS[state.round];
+  const svg = document.getElementById("trackSvg");
+  if (track.type === "suzuka") {
+    svg.innerHTML = `
+      <path d="${SUZUKA_UNDER}" fill="none" stroke="#222a38" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+      <path id="mainPath" d="${SUZUKA_MAIN}" fill="none" stroke="#334155" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${SUZUKA_MAIN}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.7"/>
+      <text x="545" y="28" fill="#cbd5e1" font-size="11">1</text>
+      <text x="735" y="86" fill="#cbd5e1" font-size="11">2</text>
+      <text x="572" y="152" fill="#cbd5e1" font-size="11">6</text>
+      <text x="206" y="156" fill="#cbd5e1" font-size="11">8/9</text>
+      <text x="22" y="305" fill="#cbd5e1" font-size="11">13 Hairpin</text>
+      <text x="385" y="176" fill="#cbd5e1" font-size="11">16/17</text>
+      <g id="markerLayer"></g>
+    `;
+  } else {
+    svg.innerHTML = `
+      <path id="mainPath" d="${track.path}" fill="none" stroke="#334155" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${track.path}" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.7"/>
+      <g id="markerLayer"></g>
+    `;
+  }
+  pathEl = svg.querySelector("#mainPath");
+  pathLen = pathEl.getTotalLength();
+  const layer = svg.querySelector("#markerLayer");
+  state.cars.forEach(c => {
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("id", "mk-" + c.driver.id);
+    const isMine = c.team.id === state.playerTeamId;
+    circle.setAttribute("r", isMine ? "6.8" : "4.4");
+    circle.setAttribute("fill", c.team.color);
+    circle.setAttribute("stroke", isMine ? "#fff" : "#0b0d12");
+    circle.setAttribute("stroke-width", isMine ? "2" : "1");
+    layer.appendChild(circle);
+  });
+}
+
+function updateSmoothMarkers() {
+  if (!pathEl || !pathLen) return;
+  const track = TRACKS[state.round];
+  const t = state.simProgress;
+  let leaderInterp = Infinity;
+  const interp = {};
+  state.cars.forEach(c => {
+    const prev = state.prevTimes[c.driver.id] ?? c.totalTime;
+    const curr = state.currTimes[c.driver.id] ?? c.totalTime;
+    const val = prev + (curr - prev) * t;
+    interp[c.driver.id] = val;
+    if (!c.dnf && val < leaderInterp) leaderInterp = val;
+  });
+  state.cars.forEach(c => {
+    const el = document.getElementById("mk-" + c.driver.id);
+    if (!el) return;
+    if (c.dnf) { el.setAttribute("opacity", "0.25"); return; }
+    el.setAttribute("opacity", "1");
+    const gap = interp[c.driver.id] - leaderInterp;
+    const frac = (((state.lap + t) - (gap / track.base)) % 1 + 1) % 1;
+    const pt = pathEl.getPointAtLength(frac * pathLen);
+    el.setAttribute("cx", pt.x.toFixed(1));
+    el.setAttribute("cy", pt.y.toFixed(1));
+  });
+}
+
+function finishRace() {
+  state.phase = "POST"; state.playing = false;
+  document.getElementById("playBtn").disabled = true;
+  document.getElementById("speedBtn").disabled = true;
+  document.getElementById("nextRoundBtn").style.display = state.round + 1 < TRACKS.length ? "inline-block" : "none";
+
+  const ranked = getRankedCars();
+  ranked.forEach((c, i) => {
+    if (!c.dnf && i < F1_POINTS.length) { c.driver.pts += F1_POINTS[i]; c.team.pts += F1_POINTS[i]; }
+  });
+
+  teams.forEach(t => {
+    if (t.id !== state.playerTeamId && t.capSpent < DEV_CAP - 10 && Math.random() < 0.5) {
+      const k = PARTS_META[Math.floor(Math.random() * PARTS_META.length)].key;
+      t.parts[k] = Math.min(99, t.parts[k] + 1);
+      t.capSpent = Math.min(DEV_CAP, t.capSpent + 4);
+    }
+  });
+
+  const myTeam = getMyTeam();
+  const myDrivers = drivers.filter(d => d.teamId === myTeam.id);
+  const salaryOut = Math.round(myDrivers.reduce((s, d) => s + d.salary, 0) * 0.25);
+
+  const bestPos = ranked.findIndex(c => c.team.id === myTeam.id) + 1;
+  state.history.push({ gp: state.round + 1, name: TRACKS[state.round].name, bestPos, expect: myTeam.expectPos });
+  if (state.history.length > 5) state.history.shift();
+
+  const recent = state.history.slice(-3);
+  const avgPos = recent.reduce((a, b) => a + b.bestPos, 0) / recent.length;
+  const trendDelta = Math.round((myTeam.expectPos - avgPos) * 5);
+  const policyMod = state.mgmtPolicy === "GROW" ? 3 : (state.mgmtPolicy === "WIN" ? -2 : 1);
+  state.confidence = Math.max(0, Math.min(100, state.confidence + trendDelta + policyMod));
+
+  const teamRanked = [...teams].sort((a, b) => b.pts - a.pts);
+  const teamRank = teamRanked.findIndex(t => t.id === myTeam.id);
+  const bonus = state.mgmtPolicy === "WIN" ? 4 : 0;
+  const prize = (PRIZE_BY_POS[teamRank] || 6) + bonus;
+  state.budget = state.budget + prize - salaryOut;
+  state.termLeft -= 1;
+
+  log(`チェッカー！P${bestPos} / 賞金+$${prize}M / 年俸-$${salaryOut}M / 運営資金$${state.budget}M / 信頼度${state.confidence}%`);
+  saveGame();
+
+  if (state.confidence <= 25 || state.termLeft <= 0) openOfferModal(state.confidence <= 25);
+}
+
+function openOfferModal(isFired) {
+  const myTeam = getMyTeam();
+  const modal = document.getElementById("offerModal");
+  document.getElementById("offerTitle").textContent = isFired ? "契約解除：他チームオファー" : "任期満了：契約更新＆移籍オファー";
+  document.getElementById("offerDesc").textContent = isFired
+    ? `${myTeam.name} の信頼度が低下し解任されました。`
+    : `${myTeam.name} での任期が満了しました。`;
+  const others = teams.filter(t => t.id !== state.playerTeamId).sort(() => Math.random() - 0.5).slice(0, 3);
+  const items = [];
+  if (!isFired) items.push({ teamId: myTeam.id, name: `${myTeam.name}（残留）`, role: state.role, color: myTeam.color, term: 3 });
+  others.forEach((t, i) => items.push({ teamId: t.id, name: t.name, role: i === 0 ? "OWN" : (i === 1 ? "TP" : "RE"), color: t.color, term: 3 }));
+  document.getElementById("offerList").innerHTML = items.map(it => `
+    <div class="driver-card"><div><strong><span class="team-dot" style="background:${it.color}"></span>${it.name}</strong><br><span class="muted">役職: ${it.role} / ${it.term}戦</span></div><button class="primary" onclick="acceptOffer('${it.teamId}','${it.role}',${it.term})">契約する</button></div>
+  `).join("");
+  modal.style.display = "flex";
+}
+
+function acceptOffer(teamId, role, term) {
+  state.playerTeamId = teamId; state.role = role; state.termLeft = term; state.confidence = 68;
+  document.getElementById("offerModal").style.display = "none";
+  log(`新契約：${getMyTeam().name}（${role}）`);
+  buildTrackSVG(); saveGame(); renderAll();
+}
+
+function firePrincipal() {
+  if (state.role !== "OWN") return;
+  if (state.budget < 6) return log("運営資金（$6M）が不足しています。");
+  state.budget -= 6;
+  const myTeam = getMyTeam();
+  myTeam.tp = TP_POOL[Math.floor(Math.random() * TP_POOL.length)];
+  state.confidence = Math.min(100, state.confidence + 6);
+  log(`TP交代：${myTeam.tp}`); saveGame(); renderAll();
+}
+
+function signSponsor() {
+  if (state.role !== "OWN") return;
+  state.budget += 12; state.confidence = Math.max(0, state.confidence - 3);
+  log("スポンサー契約（+$12M 運営資金 / 信頼度-3%）"); saveGame(); renderAll();
+}
+
+function nextRound() {
+  if (state.round + 1 >= TRACKS.length) return;
+  state.round += 1; state.phase = "PRE";
+  initCars(); buildTrackSVG(); renderAll();
+}
+
+function getRankedCars() {
+  if (state.phase === "QUALI_DONE") return [...state.cars].sort((a, b) => a.qualiTime - b.qualiTime);
+  return [...state.cars].sort((a, b) => (a.dnf !== b.dnf) ? (a.dnf ? 1 : -1) : (a.totalTime - b.totalTime));
+}
+
+function canDevelop() { return state.role === "OWN" || state.role === "TP"; }
+function canSignDriver() { return state.role === "OWN" || state.role === "TP"; }
+
+function upgradePart(key, cost, step) {
+  if (!canDevelop()) return;
+  const myTeam = getMyTeam();
+  if (myTeam.capSpent + cost > DEV_CAP) return log(`開発キャップ（$${DEV_CAP}M）を超過するため強化できません。`);
+  myTeam.capSpent += cost;
+  myTeam.parts[key] = Math.min(99, myTeam.parts[key] + step);
+  log(`部品強化: ${key} +${step}（キャップ残 $${DEV_CAP - myTeam.capSpent}M）`);
+  saveGame(); renderAll();
+}
+
+function signDriver(freeId) {
+  if (!canSignDriver()) return;
+  const myDrivers = drivers.filter(d => d.teamId === state.playerTeamId);
+  const idx = market.findIndex(f => f.id === freeId);
+  if (idx < 0) return;
+  const f = market[idx];
+  const slot = Number(document.getElementById("replaceSlot").value || 0);
+  const old = myDrivers[slot];
+  const fee = Math.round(f.salary * 0.6);
+  if (state.budget < fee) return log("運営資金が不足しています。");
+  state.budget -= fee;
+  market.splice(idx, 1); f.teamId = state.playerTeamId; old.teamId = null; market.push(old);
+  drivers = drivers.filter(d => d.id !== old.id); drivers.push(f);
+  log(`契約成立: ${old.name} ⇄ ${f.name}（契約金 -$${fee}M 運営資金）`);
+  saveGame(); renderAll();
+}
+
+function renderEngineer() {
+  const wrap = document.getElementById("engineerPanels");
+  const myCars = state.cars.filter(c => c.team.id === state.playerTeamId);
+  wrap.innerHTML = myCars.map(c => `
+    <div class="car-panel">
+      <div class="car-head">
+        <span><span class="team-dot" style="background:${c.team.color}"></span>${c.driver.name} ${c.dnf ? '<span class="dnf">[DNF]</span>' : ''}</span>
+        <span class="tire t-${c.tire}">${TIRE[c.tire].name} ${Math.round(c.wear)}%</span>
+      </div>
+      <div class="mini-row">
+        <span>タイヤ: <span class="bar-bg"><span class="bar-fill" style="width:${c.wear}%;background:${c.wear<30?'#ef4444':'#22c55e'}"></span></span></span>
+        <span>ERS: <span class="bar-bg"><span class="bar-fill" style="width:${c.ers}%;background:#38bdf8"></span></span> ${Math.round(c.ers)}%</span>
+      </div>
+      <div class="mini-row">
+        ペース:<select onchange="state.cars.find(x=>x.driver.id==='${c.driver.id}').pace=this.value">${Object.entries(PACE).map(([k,v])=>`<option value="${k}" ${c.pace===k?'selected':''}>${v.label}</option>`).join("")}</select>
+        ERS:<select onchange="state.cars.find(x=>x.driver.id==='${c.driver.id}').ersMode=this.value">${Object.entries(ERS_MODES).map(([k,v])=>`<option value="${k}" ${c.ersMode===k?'selected':''}>${v.label}</option>`).join("")}</select>
+        ピット:<select onchange="state.cars.find(x=>x.driver.id==='${c.driver.id}').pitQueue=this.value"><option value="NONE">なし</option>${Object.entries(TIRE).map(([k,v])=>`<option value="${k}" ${c.pitQueue===k?'selected':''}>${v.name}</option>`).join("")}</select>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderAll() {
+  const track = TRACKS[state.round];
+  const myTeam = getMyTeam();
+  const r = getTeamRatings(myTeam);
+  const capRem = DEV_CAP - myTeam.capSpent;
+
+  document.getElementById("headerTeamName").textContent = myTeam.name;
+  document.getElementById("headerRoleBadge").textContent = state.role;
+  document.getElementById("roundInfo").textContent = `${state.round + 1}/${TRACKS.length}`;
+  document.getElementById("contractInfo").textContent = `${state.termLeft}戦`;
+  document.getElementById("confInfo").textContent = `${state.confidence}%`;
+  document.getElementById("budgetInfo").textContent = `$${state.budget}M`;
+  document.getElementById("capInfo").textContent = `$${capRem}M / $${DEV_CAP}M`;
+  document.getElementById("ptsInfo").textContent = myTeam.pts;
+  document.getElementById("weatherInfo").textContent = state.weather;
+  document.getElementById("trackTitle").textContent = track.name;
+  document.getElementById("trackMeta").textContent = `基準 ${fmtLap(track.base)} / PU ${Math.round(track.puW*100)}% : 空力 ${Math.round(track.aeroW*100)}%`;
+  document.getElementById("lapCounter").textContent = state.phase === "QUALI_DONE" ? "予選結果" : (state.phase === "PRE" ? "予選前" : `Lap ${state.lap}/${track.laps}`);
+
+  const wb = document.getElementById("weatherBadge");
+  wb.textContent = state.weather;
+  wb.className = "status-pill " + (state.weather === "WET" ? "pill-wet" : "pill-dry");
+  document.getElementById("scBadge").style.display = state.scLaps > 0 ? "inline-block" : "none";
+
+  const ranked = getRankedCars();
+  const leader = ranked[0]?.totalTime || 0;
+  document.getElementById("timingBody").innerHTML = ranked.map((c, i) => `
+    <tr class="${c.team.id === state.playerTeamId ? 'player' : ''}">
+      <td>${i + 1}</td>
+      <td><span class="team-dot" style="background:${c.team.color}"></span>${c.driver.name}</td>
+      <td>${state.phase === "QUALI_DONE" ? fmtLap(c.qualiTime) : (c.dnf ? '<span class="dnf">DNF</span>' : (i===0 ? 'LEADER' : '+' + (c.totalTime-leader).toFixed(1) + 's'))}</td>
+      <td>${fmtLap(c.lastLap)}</td>
+      <td><span class="tire t-${c.tire}">${c.tire}</span> ${Math.round(c.wear)}%</td>
+      <td>${c.pits}</td>
+    </tr>
+  `).join("");
+
+  renderEngineer();
+
+  document.getElementById("ratingSummary").innerHTML = `
+    <div class="sum-item"><strong>${Math.round(r.aero)}</strong><span>空力 (Aero)</span></div>
+    <div class="sum-item"><strong>${Math.round(r.pu)}</strong><span>PU</span></div>
+    <div class="sum-item"><strong>${Math.round(r.chassis)}</strong><span>シャシー</span></div>
+    <div class="sum-item"><strong>${r.rel}</strong><span>信頼性</span></div>
+  `;
+  document.getElementById("capBreakdown").textContent = `使用済み $${myTeam.capSpent}M / 残り $${capRem}M`;
+
+  const devOk = canDevelop();
+  document.getElementById("devLockNote").style.display = devOk ? "none" : "block";
+  document.getElementById("devPartsList").innerHTML = PARTS_META.map(pm => {
+    const val = myTeam.parts[pm.key];
+    const disabled = !devOk || myTeam.capSpent + pm.cost > DEV_CAP;
+    return `<div class="dev-row"><div>${pm.label}: <strong>${val}</strong></div><button ${disabled?'disabled':''} onclick="upgradePart('${pm.key}',${pm.cost},${pm.step})">+${pm.step} ($${pm.cost}M Cap)</button></div>`;
+  }).join("");
+
+  const drvOk = canSignDriver();
+  document.getElementById("driverLockNote").style.display = drvOk ? "none" : "block";
+  const myDrivers = drivers.filter(d => d.teamId === state.playerTeamId);
+  document.getElementById("currentDrivers").innerHTML = myDrivers.map((d, i) => `
+    <div class="driver-card"><div><strong>${d.name}</strong> (枠${i+1})<br><span class="muted">速さ ${d.skill} / タイヤ ${d.tireM} / 安定 ${d.cons}</span></div><div class="muted">年俸 $${d.salary}M</div></div>
+  `).join("") + `<div class="muted" style="margin-top:8px;">交代枠: <select id="replaceSlot" ${drvOk?'':'disabled'}><option value="0">枠1 (${myDrivers[0]?.name})</option><option value="1">枠2 (${myDrivers[1]?.name})</option></select></div>`;
+  document.getElementById("marketDrivers").innerHTML = market.map(f => `
+    <div class="driver-card"><div><strong>${f.name}</strong><br><span class="muted">速さ ${f.skill} / タイヤ ${f.tireM} / 年俸 $${f.salary}M</span></div><button ${drvOk?'':'disabled'} onclick="signDriver('${f.id}')">契約 ($${Math.round(f.salary*0.6)}M)</button></div>
+  `).join("");
+
+  const isOwn = state.role === "OWN";
+  document.getElementById("boardLockNote").style.display = isOwn ? "none" : "block";
+  document.getElementById("fireTpBtn").disabled = !isOwn;
+  document.getElementById("sponsorBtn").disabled = !isOwn;
+  document.getElementById("currentTpName").textContent = myTeam.tp;
+  document.getElementById("currentTpRating").textContent = `目標 P${myTeam.expectPos}`;
+  const recent = state.history.slice(-3);
+  document.getElementById("rollingFormText").textContent = recent.length ? `直近${recent.length}戦平均: P${(recent.reduce((a,b)=>a+b.bestPos,0)/recent.length).toFixed(1)}` : "直近成績データなし";
+  document.getElementById("historyBox").innerHTML = state.history.slice().reverse().map(h => `<div>Rd.${h.gp} ${h.name}: P${h.bestPos}（目標 P${h.expect}）</div>`).join("") || "<div class='muted'>履歴なし</div>";
+
+  document.getElementById("teamStandings").innerHTML = [...teams].sort((a,b)=>b.pts-a.pts).map((t,i)=>
+    `<tr class="${t.id===state.playerTeamId?'player':''}"><td>${i+1}</td><td><span class="team-dot" style="background:${t.color}"></span>${t.name}</td><td>${t.pts}</td><td>$${t.capSpent}M</td></tr>`
+  ).join("");
+  document.getElementById("driverStandings").innerHTML = [...drivers].sort((a,b)=>b.pts-a.pts).map((d,i)=>{
+    const t = teams.find(x=>x.id===d.teamId);
+    return `<tr class="${t?.id===state.playerTeamId?'player':''}"><td>${i+1}</td><td>${d.name}</td><td>${t?.name||''}</td><td>${d.pts}</td></tr>`;
+  }).join("");
+}
+
+buildStartModal();
+</script>
+</body>
+</html>
